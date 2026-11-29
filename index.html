@@ -82,7 +82,8 @@ header h1{font-family:Nunito,ui-rounded,"Trebuchet MS",sans-serif!important;font
 
 #map{scroll-margin-top:65px}
 .mapscroll{touch-action:auto}
-.map-hotspot{position:absolute;min-width:24px;min-height:24px;border:0;background:transparent;padding:0;border-radius:12px;cursor:pointer;touch-action:auto}
+#mapHotspots{position:absolute;inset:0;z-index:3;pointer-events:none}
+.map-hotspot{position:absolute;pointer-events:auto;min-width:24px;min-height:24px;border:0;background:transparent;padding:0;border-radius:12px;cursor:pointer;touch-action:auto}
 .map-hotspot:hover,.map-hotspot:focus-visible{background:#fff8;outline:2px solid #73505b;outline-offset:0}
 .back-to-map{display:inline-block;margin:0 0 4px;text-underline-offset:3px;font-weight:700}
 .browse-controls{display:flex;align-items:flex-start;gap:8px}
@@ -92,8 +93,8 @@ header h1{font-family:Nunito,ui-rounded,"Trebuchet MS",sans-serif!important;font
 .filter-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:4;width:min(19rem,calc(100vw - 36px));display:grid;gap:12px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--paper);box-shadow:0 8px 25px #61452e24}
 .filter-panel label,.filter-panel #rideOptions{display:grid;gap:6px;font-size:.875rem;font-weight:700}
 .filter-panel select{width:100%;font-weight:600}
-.grid{align-items:start}
-.card .actions{margin-top:0}
+.grid{align-items:stretch}
+.card .actions{margin-top:auto}
 .card .photo-wrap{margin:0}
 #plan::before{
   inset:24px auto 24px -12px;
@@ -102,7 +103,7 @@ header h1{font-family:Nunito,ui-rounded,"Trebuchet MS",sans-serif!important;font
     radial-gradient(ellipse 15px 5px at 14px 8px,transparent 54%,#bc969f 60%,#e8ced4 74%,#9a7481 91%,transparent 99%) 0 0/28px 28px repeat-y,
     radial-gradient(circle at 26px 8px,#a8917b 0 3px,#e2d6c5 4px,transparent 5px) 0 0/35px 28px repeat-y;
 }
-#plan.plan-empty{min-height:0;padding-bottom:26px}
+#plan.plan-empty{padding-bottom:26px}
 #plan.plan-empty #itinerary{padding:0}
 #plan .empty-plan{margin-top:10px;padding:0}
 </style><header><h1>Universal Studios Singapore Adventure Planner</h1></header><main><nav aria-label="Main navigation"><button data-tab="map" class="active">Map</button><button data-tab="rides">Rides</button><button data-tab="experiences">Experiences</button><button data-tab="shops">Shops</button><button data-tab="restaurants">Restaurants</button><button data-tab="plan">Current Plan <span id="count"></span></button></nav><section id="map"><div class="mapscroll"><div id="stage" class="mapstage"><img class="park-map" src="https://cdn-imgix.headout.com/media/images/2e9745738235b9ab2504bce02503a4ca-USS%20Map.jpg?w=1814" width="1146" height="860" alt="Illustrated Universal Studios Singapore park map with seven zones, landmarks, and attraction legends." decoding="async"><div id="mapHotspots" aria-label="Park zones"></div></div></div><p class="muted mapnote"><a href="https://www.rwsentosa.com/en/play/universal-studios-singapore/park-map" target="_blank" rel="noopener">Current official map</a> · <a href="https://cdn-imgix.headout.com/media/images/2e9745738235b9ab2504bce02503a4ca-USS%20Map.jpg?w=1814" target="_blank" rel="noopener">Open full-size illustration</a>.</p><div id="mapBrowse"><div class="tools" id="mapZoneButtons"></div><a class="back-to-map" href="#map">Back to map</a><h2 id="mapZoneTitle" tabindex="-1"></h2><p class="muted" id="mapZoneCount"></p><div id="mapResults"></div></div></section><section id="explore" hidden><div id="attractions"><h2 id="zoneheading">All attractions</h2><div class="browse-controls"><input id="search" placeholder="Search attractions" aria-label="Search"><details class="browse-filters"><summary>Filters</summary><div class="filter-panel"><label>Zone<select id="zone"></select></label><label id="experienceOptions" hidden>Experience type<select id="type"><option>All types</option><option>Ride</option><option>Show</option><option>Character</option><option>Break</option></select></label><div id="rideOptions"><label>Ride format<select id="rideFormat"><option value="all">All formats</option><option value="immersive">Immersive 3D / simulators only</option><option value="other">Exclude immersive 3D / simulators</option></select></label><label>Sort by<select id="sortRides"><option value="default">Default order</option><option value="new">Newest first</option><option value="scary">Least scary first</option><option value="scarydesc">Scariest first</option></select></label></div></div></details></div><div id="cards" class="grid"></div></div></section><section id="venues" hidden><h2 id="venueHeading">Shops</h2><div class="tools"><input id="venueSearch" placeholder="Find food or shops" aria-label="Search shops and restaurants"><select id="venueType" hidden><option>All</option><option>Dining</option><option>Shop</option></select><select id="venueZone" aria-label="Zone"></select></div><p class="muted" id="venueCount"></p><div id="venueCards" class="grid"></div><p class="muted">Listings based on the official park and resort guides. Individual opening hours and menus may vary.</p></section><section id="plan" hidden><h2>Current Plan</h2><div class="tools"><span>Wednesday, 2 December · 10:00 AM</span><input type="hidden" id="date" value="2026-12-02"><input type="hidden" id="arrival" value="10:00"><button id="copy">Copy itinerary</button><button id="share">Share</button><span id="shareStatus" class="muted" role="status" hidden></span></div><p id="summary"></p><p class="planhint" id="planHint" hidden>Drag the grip on an activity to change its order. Walking times update automatically.</p><div id="itinerary"></div></section><footer>Unofficial family planner. Attraction availability, height rules and show times may change. <a href="https://www.rwsentosa.com/en/play/universal-studios-singapore" target="_blank" rel="noopener">Official park information</a>.</footer></main><dialog id="dialog"></dialog><script>
@@ -162,20 +163,30 @@ itinerary.addEventListener('pointerdown',e=>{const grip=e.target.closest('.grip'
 itinerary.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pointer)return;drag.ghost.style.top=(e.clientY-drag.offset)+'px';const all=[...itinerary.querySelectorAll('[data-event]')];let target=all.find(r=>e.clientY<r.getBoundingClientRect().top+r.getBoundingClientRect().height/2);drag.to=target?Number(target.dataset.event):plan.length;all.forEach(r=>r.classList.toggle('drop-before',r===target&&r!==drag.row));if(e.clientY<85)window.scrollBy(0,-12);else if(e.clientY>window.innerHeight-85)window.scrollBy(0,12)});
 function endDrag(e,cancel=false){if(!drag||e.pointerId!==drag.pointer)return;const {from,to,ghost}=drag;ghost.remove();drag=null;if(!cancel){const [item]=plan.splice(from,1);plan.splice(to>from?to-1:to,0,item)}render()}
 itinerary.addEventListener('pointerup',e=>endDrag(e));itinerary.addEventListener('pointercancel',e=>endDrag(e,true));const mapZones=['Hollywood','New York','Sci-Fi City','Ancient Egypt','The Lost World','Far Far Away','Minion Land'];
+// Coordinates are in the 1146 × 860 reference image.
 const mapHitAreas=[
-  ['Hollywood',44,79,17,14],['New York',62,67,8,12],['Sci-Fi City',60,57,9,9],
-  ['Ancient Egypt',53,45,12,11],['The Lost World',41,36,17,15],
-  ['Far Far Away',29,49,10,15],['Minion Land',33,64,12,11]
+  ['Hollywood',[415,636,235,169],[605,74,184,30]],
+  ['New York',[638,566,157,81],[345,74,184,30]],
+  ['Sci-Fi City',[611,469,177,97],[863,366,184,30]],
+  ['Ancient Egypt',[561,384,202,85],[863,600,184,30]],
+  ['The Lost World',[451,305,253,79],[85,74,184,30]],
+  ['Far Far Away',[309,393,145,157],[85,372,184,30]],
+  ['Minion Land',[350,550,174,85],[863,74,184,30]]
 ];
-$('mapHotspots').innerHTML=mapHitAreas.map(([zone,left,top,width,height])=>
-  `<button class="map-hotspot" aria-label="Explore ${zone}" title="${zone}" style="left:${left}%;top:${top}%;width:${width}%;height:${height}%" onclick="selectZone('${zone}')"></button>`
+$('mapHotspots').innerHTML=mapHitAreas.map(([zone,land,legend])=>
+  [land,legend].map(([x,y,width,height],index)=>
+    `<button type="button" class="map-hotspot" data-zone="${zone}" aria-label="${index?'Explore from legend':'Explore'} ${zone}" title="${zone}" style="left:${x/1146*100}%;top:${y/860*100}%;width:${width/1146*100}%;height:${height/860*100}%"></button>`
+  ).join('')
 ).join('');
+$('mapHotspots').addEventListener('click',event=>{
+  const hotspot=event.target.closest('button[data-zone]');
+  if(hotspot)selectZone(hotspot.dataset.zone);
+});
 function selectZone(zone){
   mapZone=zone;
   renderMapResults();
   const heading=$('mapZoneTitle');
-  heading.focus({preventScroll:true});
-  heading.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+  heading.scrollIntoView({block:'start',behavior:'auto'});
 }
 function renderMapResults(){
 $('mapZoneButtons').innerHTML=['All zones',...mapZones].map(z=>`<button class="${z===mapZone?'primary':''}" aria-pressed="${z===mapZone}" onclick="selectZone('${z}')">${z}</button>`).join('');
